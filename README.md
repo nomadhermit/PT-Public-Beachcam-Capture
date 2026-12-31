@@ -36,11 +36,15 @@ The only files on disk are the cached playlist, the `captures/` tree, and the
 ## Command line
 
 ```
-beachcam-capture                       # 4 frames from every Beachcam
+beachcam-capture                       # no flags: prints help, runs nothing
 beachcam-capture -i 10 -f Barra        # 10 frames, names containing "Barra"
 beachcam-capture -v 30                 # 30 seconds of video from every cam
 beachcam-capture -dry-run              # show what would be captured, run nothing
 ```
+
+With no flags the tool prints its help (examples plus the flag list with
+defaults) and exits without touching the network. A capture needs at least one
+flag, so `-i 4` is the explicit way to ask for 4 frames from every Beachcam.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |

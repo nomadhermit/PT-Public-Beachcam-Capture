@@ -1,7 +1,7 @@
 // Beachcam frame/video capture, ported from beachcam-capturev2.sh.
 //
 // CLI:
-//   beachcam-capture                # 4 frames from every Beachcam
+//   beachcam-capture                # no flags: prints help, runs nothing
 //   beachcam-capture -i 10 -f Barra # 10 frames, name filter
 //   beachcam-capture -v 30          # 30s video from every Beachcam
 //
@@ -96,6 +96,25 @@ func fpsInterval(v string) (secs float64, ok bool) {
 	return float64(d) / float64(n), true
 }
 
+// helpFlags prints the flags in task order (what to capture, which cams, how to
+// run it, preview/web) instead of flag.PrintDefaults' alphabetical dump.
+func helpFlags(groups [][2]string) {
+	for _, g := range groups {
+		fmt.Println(g[0])
+		for _, name := range strings.Fields(g[1]) {
+			f := flag.Lookup(name)
+			if f == nil {
+				continue
+			}
+			if f.DefValue == "" || f.DefValue == "false" {
+				fmt.Printf("      -%s\n          %s\n", name, f.Usage)
+			} else {
+				fmt.Printf("      -%s\n          %s (default %s)\n", name, f.Usage, f.DefValue)
+			}
+		}
+	}
+}
+
 func main() {
 	frameCount := flag.Int("i", 4, "frames to capture (frame mode)")
 	videoSeconds := flag.Int("v", 0, "capture N seconds of video (overrides frame mode)")
@@ -107,6 +126,26 @@ func main() {
 	serveAddr := flag.String("serve", "", "host the web frontend on this address (e.g. 127.0.0.1:8080); the CLI run is skipped")
 	fpsFlag := flag.String("fps", defaultFps, "frame spacing as an ffmpeg fps value, e.g. 1/8 = one frame every 8 seconds")
 	flag.Parse()
+
+	// No flags means the user asked for nothing specific, so show help rather
+	// than capturing every Beachcam with the defaults.
+	set := 0
+	flag.Visit(func(f *flag.Flag) { set++ })
+	if set == 0 {
+		fmt.Println("no flags given, so no capture was run. Examples:")
+		fmt.Println("  beachcam-capture -i 10 -f Barra        # 10 frames, name filter")
+		fmt.Println("  beachcam-capture -v 30                 # 30s video from every Beachcam")
+		fmt.Println("  beachcam-capture -dry-run -f Barra     # list matches, no ffmpeg")
+		fmt.Println("  beachcam-capture -serve 127.0.0.1:8080 # web frontend on that port")
+		fmt.Println("flags, in the order you are most likely to need them (defaults shown):")
+		helpFlags([][2]string{
+			{"1. What to capture (pick one):", "v i fps"},
+			{"2. Which cams:", "f"},
+			{"3. How to run it:", "j timeout"},
+			{"4. Preview, plumbing, web:", "dry-run playlist serve"},
+		})
+		os.Exit(0)
+	}
 
 	base := options{
 		mode:        "frames",
